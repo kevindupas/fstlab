@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Index unique retiré avant la colonne (obligatoire en SQLite, sans effet en MySQL).
+        Schema::table('experiments', function (Blueprint $table) {
+            $table->dropUnique(['link']);
+        });
         Schema::table('experiments', function (Blueprint $table) {
             $table->dropColumn(['link', 'status']);
         });

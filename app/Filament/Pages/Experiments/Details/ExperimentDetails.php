@@ -171,8 +171,8 @@ class ExperimentDetails extends Page
                             ->label(__('pages.experiment_details.settings_section.button_color'))
                             ->formatStateUsing(fn($state) => new HtmlString("
                                 <div class='flex items-center gap-2'>
-                                    <div class='w-6 h-6 rounded border' style='background-color: {$state}'></div>
-                                    <span>{$state}</span>
+                                    <div class='w-6 h-6 rounded border' style='background-color: " . e($state) . "'></div>
+                                    <span>" . e($state) . "</span>
                                 </div>
                             ")),
                     ])
@@ -210,9 +210,9 @@ class ExperimentDetails extends Page
                             $imagesHtml = $images->map(function ($path) {
                                 return "
                                 <div class='bg-gray-50 dark:bg-gray-700 rounded-lg shadow-sm overflow-hidden'>
-                                    <img src='/storage/{$path}' alt='Media' class='w-full h-48 object-cover' />
+                                    <img src='/storage/" . e($path) . "' alt='Media' class='w-full h-48 object-cover' />
                                     <div class='p-3'>
-                                        <div class='text-xs text-gray-500'>" . basename($path) . "</div>
+                                        <div class='text-xs text-gray-500'>" . e(basename($path)) . "</div>
                                     </div>
                                 </div>
                             ";
@@ -244,10 +244,10 @@ class ExperimentDetails extends Page
                                         </svg>
                                         <div class='flex-1 flex-col justify-center items-center space-y-4'>
                                             <audio controls class='w-full'>
-                                                <source src='/storage/{$path}' type='audio/mpeg'>
+                                                <source src='/storage/" . e($path) . "' type='audio/mpeg'>
                                                 Votre navigateur ne supporte pas l'élément audio.
                                             </audio>
-                                            <div class='text-sm font-medium mb-1'>" . basename($path) . "</div>
+                                            <div class='text-sm font-medium mb-1'>" . e(basename($path)) . "</div>
                                         </div>
                                     </div>
                                 </div>
@@ -296,9 +296,9 @@ class ExperimentDetails extends Page
                                 <div class='flex items-center space-x-3'>
                                     {$icon}
                                     <div class='flex-1'>
-                                        <a href='/storage/{$path}' target='_blank'
+                                        <a href='/storage/" . e($path) . "' target='_blank'
                                            class='text-primary-600 hover:text-primary-500 font-medium'>
-                                            " . basename($path) . "
+                                            " . e(basename($path)) . "
                                         </a>
                                         <div class='text-xs text-gray-500 mt-1'>
                                             " . strtoupper(pathinfo($path, PATHINFO_EXTENSION)) . "

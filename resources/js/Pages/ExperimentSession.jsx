@@ -10,6 +10,7 @@ import { useExperimentStatus } from "../Contexts/ExperimentStatusContext.jsx";
 import { TestModeModal } from "../Components/TestModeModal.jsx";
 import { getSystemInfo } from "../Utils/getSystemInfo.js";
 import clsx from "clsx";
+import { clearStoredSession, sessionTokenHeader } from "../Utils/participantSession";
 
 function ExperimentSession() {
     const { t } = useTranslation();
@@ -43,7 +44,6 @@ function ExperimentSession() {
     useEffect(() => {
         if (systemData.device_type === "tablet") {
             setIsTablet(true);
-            console.log(isTablet);
         }
     }, []);
 
@@ -160,18 +160,19 @@ function ExperimentSession() {
                                     "Content-Type": "application/json",
                                     Accept: "application/json",
                                     "X-Requested-With": "XMLHttpRequest",
+                                    ...sessionTokenHeader(storedSession),
                                 },
                             }
                         );
                     }
 
-                    localStorage.clear();
+                    clearStoredSession();
 
                     navigate("/");
                 } catch (error) {
                     console.error("Error during cleanup:", error);
                     // Même en cas d'erreur, on force le nettoyage
-                    localStorage.clear();
+                    clearStoredSession();
                     navigate("/");
                 }
             } else {
@@ -247,8 +248,6 @@ function ExperimentSession() {
         // const threshold = averageMinDistance * 1.5;
         const threshold = averageMinDistance;
 
-        console.log("Average min distance:", averageMinDistance);
-        console.log("Threshold:", threshold);
 
         const clustersMap = [];
 
@@ -352,6 +351,7 @@ function ExperimentSession() {
                         "Content-Type": "application/json",
                         Accept: "application/json",
                         "X-Requested-With": "XMLHttpRequest",
+                        ...sessionTokenHeader(sessionData),
                     },
                     body: JSON.stringify({
                         group_data: data.groups,

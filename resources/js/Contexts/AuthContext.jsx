@@ -43,7 +43,6 @@ export function AuthProvider({ children }) {
             }
 
             const data = await response.json();
-            console.log("Auth response:", data);
 
             if (data.isAuthenticated && data.user) {
                 setUser(data.user);

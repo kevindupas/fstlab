@@ -21,15 +21,33 @@ class ExperimentApiController extends Controller
         $auth = Filament::auth();
         /** @var \App\Models\User|null */
         $user = $auth->user();
-        $experiments = Experiment::with(['creator', 'links'])
+        $experiments = Experiment::with(['creator', 'originalCreator', 'links'])
+            ->where('is_public', true)
             ->withCount(['sessions as completed_sessions_count' => function ($query) {
                 $query->whereNotNull('completed_at');
             }])
-            ->get()
-            ->filter(function ($experiment) {
-                return $experiment->is_public === true;
-            })
-            ->map(function ($experiment) use ($user) {
+            ->get();
+
+        // Droits de l'utilisateur connecté, chargés en 2 requêtes pour toutes
+        // les expériences (au lieu de 2 requêtes par expérience).
+        $pivots = collect();
+        $approvedRequests = collect();
+        if ($user) {
+            $experimentIds = $experiments->pluck('id');
+            $pivots = $user->experiments()
+                ->whereIn('experiments.id', $experimentIds)
+                ->get()
+                ->keyBy('id');
+            $approvedRequests = ExperimentAccessRequest::withoutEagerLoads()
+                ->where('user_id', $user->id)
+                ->whereIn('experiment_id', $experimentIds)
+                ->where('status', 'approved')
+                ->get()
+                ->groupBy('experiment_id');
+        }
+
+        $experiments = $experiments
+            ->map(function ($experiment) use ($user, $pivots, $approvedRequests) {
                 $media = [];
                 // Vérifie si on doit inclure les médias
                 if (config('app.add_media_in_api', false)) {
@@ -66,9 +84,7 @@ class ExperimentApiController extends Controller
 
                 if ($user) {
                     // Vérifier dans experiment_user
-                    $experimentUser = $experiment->users()
-                        ->where('user_id', $user->id)
-                        ->first();
+                    $experimentUser = $pivots->get($experiment->id);
 
                     if ($experimentUser) {
                         $hasFullAccess = $experimentUser->pivot->can_configure || $experimentUser->pivot->can_pass;
@@ -76,10 +92,7 @@ class ExperimentApiController extends Controller
                     }
 
                     // Vérifier aussi les demandes d'accès approuvées
-                    $accessRequest = ExperimentAccessRequest::where('user_id', $user->id)
-                        ->where('experiment_id', $experiment->id)
-                        ->where('status', 'approved')
-                        ->get();
+                    $accessRequest = $approvedRequests->get($experiment->id, collect());
 
                     if ($accessRequest->contains('type', 'access')) {
                         $hasFullAccess = true;
@@ -183,6 +196,13 @@ class ExperimentApiController extends Controller
 
         $experiment = Experiment::findOrFail($experimentId);
 
+        if ($this->hasOpenRequest($experimentId, 'results')) {
+            return response()->json([
+                'error' => 'Forbidden',
+                'message' => 'Une demande est déjà en cours ou vous avez déjà cet accès'
+            ], 403);
+        }
+
         $accessRequest = new ExperimentAccessRequest([
             'user_id' => Auth::id(),
             'experiment_id' => $experimentId,
@@ -194,7 +214,7 @@ class ExperimentApiController extends Controller
 
         // Envoyer les notifications
         $accessRequest->user->notify(new AccessRequestSubmitted($accessRequest));
-        $experiment->creator->notify(new NewAccessRequestReceived($accessRequest));
+        $experiment->creator?->notify(new NewAccessRequestReceived($accessRequest));
 
         return response()->json(['message' => 'Demande d\'accès aux résultats envoyée avec succès']);
     }
@@ -256,11 +276,11 @@ class ExperimentApiController extends Controller
             if ($existingResultsRequest) {
                 // Cas de mise à niveau : notifications spécifiques
                 $accessRequest->user->notify(new AccessUpgradeRequestSubmitted($accessRequest));
-                $experiment->creator->notify(new NewAccessUpgradeRequestReceived($accessRequest));
+                $experiment->creator?->notify(new NewAccessUpgradeRequestReceived($accessRequest));
             } else {
                 // Cas standard : notifications normales
                 $accessRequest->user->notify(new AccessRequestSubmitted($accessRequest));
-                $experiment->creator->notify(new NewAccessRequestReceived($accessRequest));
+                $experiment->creator?->notify(new NewAccessRequestReceived($accessRequest));
             }
 
             return response()->json([
@@ -304,6 +324,13 @@ class ExperimentApiController extends Controller
             ], 403);
         }
 
+        if ($this->hasOpenRequest($experimentId, 'duplicate')) {
+            return response()->json([
+                'error' => 'Forbidden',
+                'message' => 'Une demande est déjà en cours'
+            ], 403);
+        }
+
         try {
             $accessRequest = new ExperimentAccessRequest([
                 'user_id' => Auth::id(),
@@ -316,7 +343,7 @@ class ExperimentApiController extends Controller
 
             // Envoyer les notifications
             $accessRequest->user->notify(new AccessRequestSubmitted($accessRequest));
-            $experiment->creator->notify(new NewAccessRequestReceived($accessRequest));
+            $experiment->creator?->notify(new NewAccessRequestReceived($accessRequest));
 
             return response()->json([
                 'success' => true,
@@ -334,5 +361,18 @@ class ExperimentApiController extends Controller
                 'message' => 'Une erreur est survenue lors de la création de la demande'
             ], 500);
         }
+    }
+
+    /**
+     * Une demande du même type est-elle déjà en attente (ou déjà accordée) ?
+     */
+    protected function hasOpenRequest($experimentId, string $type): bool
+    {
+        return ExperimentAccessRequest::withoutEagerLoads()
+            ->where('user_id', Auth::id())
+            ->where('experiment_id', $experimentId)
+            ->where('type', $type)
+            ->whereIn('status', $type === 'duplicate' ? ['pending'] : ['pending', 'approved'])
+            ->exists();
     }
 }

@@ -1,6 +1,7 @@
 // contexts/SessionContext.jsx
 import React, { createContext, useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearStoredSession, sessionTokenHeader } from "../Utils/participantSession";
 
 const SessionContext = createContext(null);
 
@@ -41,12 +42,13 @@ export function SessionProvider({ children }) {
             if (existingSession?.id) {
                 await fetch(`/api/experiment/session/${existingSession.id}`, {
                     method: "DELETE",
+                    headers: sessionTokenHeader(existingSession),
                 });
             }
         } catch (error) {
             console.error("Error deleting previous session:", error);
         } finally {
-            localStorage.clear();
+            clearStoredSession();
             setShowUnfinishedModal(false);
             navigate(`/login/${currentSessionId}`); // Utiliser l'ID sauvegardé
         }

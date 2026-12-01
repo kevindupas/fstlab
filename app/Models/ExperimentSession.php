@@ -13,6 +13,7 @@ class ExperimentSession extends Model
         'experiment_id',
         'experiment_link_id',
         'participant_number',
+        'token_hash',
         'group_data',
         'actions_log',
         'duration',
@@ -31,6 +32,10 @@ class ExperimentSession extends Model
         'canvas_size',
     ];
 
+    protected $hidden = [
+        'token_hash',
+    ];
+
     protected $casts = [
         'group_data' => 'array',
         'actions_log' => 'array',
@@ -39,6 +44,17 @@ class ExperimentSession extends Model
         'completed_at' => 'datetime',
         'canvas_size' => 'array',
     ];
+
+    /**
+     * Vérifie le jeton secret remis au participant lors de son inscription.
+     */
+    public function hasValidToken(?string $token): bool
+    {
+        return $this->token_hash !== null
+            && is_string($token)
+            && $token !== ''
+            && hash_equals($this->token_hash, hash('sha256', $token));
+    }
 
     public function experiment()
     {

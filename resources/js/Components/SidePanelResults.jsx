@@ -12,6 +12,7 @@ import clsx from "clsx";
 import ReactMarkdown from "react-markdown";
 import isLightColor from "../Utils/isLightColor.jsx";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 
 function SidePanelResults({
     isOpen,
@@ -232,7 +233,7 @@ function SidePanelResults({
                 <div className="p-2">
                     {!isOpen ? (
                         <ReactMarkdown
-                            rehypePlugins={[rehypeRaw]}
+                            rehypePlugins={[rehypeRaw, rehypeSanitize]}
                             className="mt-4 text-black prose"
                         >
                             {instruction}

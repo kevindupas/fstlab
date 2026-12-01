@@ -250,15 +250,23 @@ class MyExperimentResource extends Resource
                         ->disk('public')
                         ->visibility('public')
                         ->acceptedFileTypes([
-                            'audio/*',
+                            'audio/mpeg',
+                            'audio/mp3',
+                            'audio/wav',
+                            'audio/x-wav',
+                            'audio/ogg',
+                            'audio/webm',
+                            'audio/aac',
+                            'audio/mp4',
+                            'audio/x-m4a',
+                            'audio/flac',
                         ])
                         ->minFiles(2)
                         ->maxFiles(30)
                         ->reorderable()
                         ->directory('experiments/audio')
                         ->getUploadedFileNameForStorageUsing(
-                            fn(TemporaryUploadedFile $file): string => (string) str($file->getClientOriginalName())
-                                ->prepend(now()->format('Y-m-d-His') . "-"),
+                            fn(TemporaryUploadedFile $file): string => static::safeUploadName($file),
                         )
                         ->columnSpan('full')
                         ->visible(fn($get) => $get('type') === 'sound'),
@@ -271,15 +279,17 @@ class MyExperimentResource extends Resource
                         ->disk('public')
                         ->visibility('public')
                         ->acceptedFileTypes([
-                            'image/*',
+                            'image/png',
+                            'image/jpeg',
+                            'image/gif',
+                            'image/webp',
                         ])
                         ->imagePreviewHeight('250')
                         ->panelLayout('grid')
                         ->preserveFilenames()
                         ->directory('experiments/images')
                         ->getUploadedFileNameForStorageUsing(
-                            fn(TemporaryUploadedFile $file): string => (string) str($file->getClientOriginalName())
-                                ->prepend(now()->format('Y-m-d-His') . "-"),
+                            fn(TemporaryUploadedFile $file): string => static::safeUploadName($file),
                         )
                         ->minFiles(2)
                         ->maxFiles(30)
@@ -293,16 +303,27 @@ class MyExperimentResource extends Resource
                         ->disk('public')
                         ->visibility('public')
                         ->acceptedFileTypes([
-                            'image/*',
-                            'audio/*',
+                            'image/png',
+                            'image/jpeg',
+                            'image/gif',
+                            'image/webp',
+                            'audio/mpeg',
+                            'audio/mp3',
+                            'audio/wav',
+                            'audio/x-wav',
+                            'audio/ogg',
+                            'audio/webm',
+                            'audio/aac',
+                            'audio/mp4',
+                            'audio/x-m4a',
+                            'audio/flac',
                         ])
                         //->imagePreviewHeight('250')
                         //->imageEditor()
                         ->preserveFilenames()
                         ->directory('experiments/mixed')
                         ->getUploadedFileNameForStorageUsing(
-                            fn(TemporaryUploadedFile $file): string => (string) str($file->getClientOriginalName())
-                                ->prepend(now()->format('Y-m-d-His') . "-"),
+                            fn(TemporaryUploadedFile $file): string => static::safeUploadName($file),
                         )
                         ->minFiles(2)
                         ->maxFiles(30)
@@ -331,8 +352,7 @@ class MyExperimentResource extends Resource
                         ->preserveFilenames()
                         ->directory('experiments/documents')
                         ->getUploadedFileNameForStorageUsing(
-                            fn(TemporaryUploadedFile $file): string => (string) str($file->getClientOriginalName())
-                                ->prepend(now()->format('Y-m-d-His') . "-"),
+                            fn(TemporaryUploadedFile $file): string => static::safeUploadName($file),
                         )
                         ->acceptedFileTypes([
                             'application/pdf',
@@ -725,6 +745,21 @@ class MyExperimentResource extends Resource
         ];
     }
 
+    /**
+     * Nom de stockage d'un fichier envoyé : on garde le nom d'origine (affiché
+     * dans les exports) mais sans caractères dangereux, et l'extension est
+     * déduite du contenu réel du fichier, pas de ce qu'a envoyé le navigateur.
+     */
+    protected static function safeUploadName(TemporaryUploadedFile $file): string
+    {
+        $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $name = preg_replace('/[^\pL\pN _.-]+/u', '_', $name);
+        $name = trim(mb_substr($name, 0, 150), ' ._') ?: 'file';
+        $extension = $file->guessExtension() ?: 'bin';
+
+        return now()->format('Y-m-d-His') . '-' . $name . '.' . $extension;
+    }
+
     public static function getRelations(): array
     {
         /** @var \App\Models\User */
@@ -732,7 +767,7 @@ class MyExperimentResource extends Resource
 
         /** @var \App\Models\Experiment */
         $record = request()->route('record');
-        $experiment = \App\Models\Experiment::find($record);
+        $experiment = $record ? \App\Models\Experiment::find($record) : null;
 
         if (
             $user &&
@@ -794,8 +829,8 @@ class MyExperimentResource extends Resource
         if (request()->route()->getName() === 'filament.admin.resources.my-experiments.edit') {
             $experimentId = request()->route('record');
             if ($experimentId) {
-                $hasConfigureAccess = Experiment::find($experimentId)
-                    ->users()
+                $hasConfigureAccess = (bool) Experiment::find($experimentId)
+                    ?->users()
                     ->where('users.id', $user->id)
                     ->where('can_configure', true)
                     ->exists();
@@ -823,8 +858,8 @@ class MyExperimentResource extends Resource
         if (request()->route()->getName() === 'filament.admin.resources.my-experiments.edit') {
             $experimentId = request()->route('record');
             if ($experimentId) {
-                $hasConfigureAccess = Experiment::find($experimentId)
-                    ->users()
+                $hasConfigureAccess = (bool) Experiment::find($experimentId)
+                    ?->users()
                     ->where('users.id', $user->id)
                     ->where('can_configure', true)
                     ->exists();

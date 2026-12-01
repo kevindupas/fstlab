@@ -20,7 +20,6 @@ const getPhysicalScreenSize = () => {
     };
 
     // Pour le debug
-    console.log(`Actual PPI: ${actualPixelsPerInch}`);
 
     return { pixelsToCentimeters };
 };

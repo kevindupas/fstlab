@@ -43,6 +43,50 @@ trait HasExperimentAccess
             ->exists();
     }
 
+    /**
+     * Qui peut consulter / exporter les sessions (résultats) d'une expérience :
+     * - accès "propriétaire" (canAccessExperiment)
+     * - compte secondaire rattaché au même créateur
+     * - demande d'accès "results" ou "access" approuvée
+     * - permission can_pass sur l'expérience
+     */
+    public function canViewExperimentSessions(Experiment $experiment): bool
+    {
+        /** @var User|null */
+        $user = Auth::user();
+
+        if (!$user) {
+            return false;
+        }
+
+        if ($this->canAccessExperiment($experiment)) {
+            return true;
+        }
+
+        $isSecondaryAccount = $user->hasRole('secondary_experimenter')
+            && $user->created_by !== null
+            && $user->created_by === $experiment->created_by;
+
+        if ($isSecondaryAccount) {
+            return true;
+        }
+
+        $hasApprovedAccess = $experiment->accessRequests()
+            ->where('user_id', $user->id)
+            ->where('status', 'approved')
+            ->whereIn('type', ['results', 'access'])
+            ->exists();
+
+        if ($hasApprovedAccess) {
+            return true;
+        }
+
+        return $experiment->users()
+            ->where('users.id', $user->id)
+            ->wherePivot('can_pass', true)
+            ->exists();
+    }
+
     public function getPrincipalIds(): array
     {
         /** @var User */
@@ -54,7 +98,7 @@ trait HasExperimentAccess
             ->toArray();
     }
 
-    public function getSecondaryIds(array $principalIds = null): array
+    public function getSecondaryIds(?array $principalIds = null): array
     {
         if ($principalIds === null) {
             $principalIds = $this->getPrincipalIds();

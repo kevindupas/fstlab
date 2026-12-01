@@ -1,6 +1,7 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 
 function TruncatedMarkdown({ content = "", maxLength = 150, className }) {
     const truncateText = (text) => {
@@ -11,7 +12,7 @@ function TruncatedMarkdown({ content = "", maxLength = 150, className }) {
 
     return (
         <div className={className}>
-            <ReactMarkdown rehypePlugins={[rehypeRaw]} className="prose">
+            <ReactMarkdown rehypePlugins={[rehypeRaw, rehypeSanitize]} className="prose">
                 {truncateText(content)}
             </ReactMarkdown>
         </div>

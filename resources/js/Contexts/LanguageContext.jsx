@@ -25,7 +25,6 @@ export const LanguageProvider = ({ children }) => {
                     throw new Error("Failed to fetch translations");
                 }
                 const data = await response.json();
-                console.log(data);
 
                 setTranslations((prev) => ({
                     ...prev,

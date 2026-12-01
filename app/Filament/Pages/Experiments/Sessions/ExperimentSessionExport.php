@@ -7,6 +7,7 @@ use App\Traits\HasExperimentAccess;
 use Filament\Forms\Form;
 use Filament\Pages\Page;
 use League\Csv\Writer;
+use Livewire\Attributes\Locked;
 use ZipArchive;
 
 class ExperimentSessionExport extends Page
@@ -19,6 +20,7 @@ class ExperimentSessionExport extends Page
     protected static string $view = 'filament.pages.experiments.sessions.experiment-session-export';
 
     public ExperimentSession $record;
+    #[Locked]
     public ?int $experiment_id = null;
     public string $export_format = 'matrix';
     public string $csv_delimiter = 'tab';
@@ -30,6 +32,11 @@ class ExperimentSessionExport extends Page
                 ->with('error', __('pages.experiment_session_export.error.not_found'));
             return;
         }
+
+        abort_unless(
+            $this->record->experiment && $this->canViewExperimentSessions($this->record->experiment),
+            403
+        );
 
         $this->experiment_id = $this->record->experiment_id;
     }

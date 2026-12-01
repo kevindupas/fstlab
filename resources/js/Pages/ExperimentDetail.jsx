@@ -9,6 +9,7 @@ import Notification from "../Components/Notification";
 import clsx from "clsx";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 
 function ExperimentDetail() {
     const { id } = useParams();
@@ -184,7 +185,7 @@ function ExperimentDetail() {
                             {t("experimentDetail.description")}
                         </h2>
                         <ReactMarkdown
-                            rehypePlugins={[rehypeRaw]}
+                            rehypePlugins={[rehypeRaw, rehypeSanitize]}
                             className="prose"
                         >
                             {experiment.description}

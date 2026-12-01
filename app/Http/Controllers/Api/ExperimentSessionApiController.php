@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ExperimentLink;
 use App\Models\ExperimentSession;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
@@ -100,7 +101,13 @@ class ExperimentSessionApiController extends Controller
             });
 
             return response()->json([
-                'experiment' => array_merge($experiment->toArray(), [
+                // Le participant est anonyme : on ne renvoie pas les champs internes.
+                'experiment' => array_merge($experiment->makeHidden([
+                    'created_by',
+                    'original_creator_id',
+                    'is_public',
+                    'documents',
+                ])->toArray(), [
                     'status' => $experimentLink->status,
                     'link' => $experimentLink->link
                 ]),
@@ -123,8 +130,8 @@ class ExperimentSessionApiController extends Controller
     {
         try {
             $experimentLink = $this->resolveExperiment($link);
-            if (!$experimentLink) {
-                return response()->json(['message' => 'Experiment not found.'], 404);
+            if ($experimentLink instanceof JsonResponse) {
+                return $experimentLink;
             }
 
             $participantId = 'P-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
@@ -141,7 +148,10 @@ class ExperimentSessionApiController extends Controller
     public function registerParticipant(Request $request, $link)
     {
         $experimentLink = $this->resolveExperiment($link);
-        if (!$experimentLink || !$experimentLink->experiment) {
+        if ($experimentLink instanceof JsonResponse) {
+            return $experimentLink;
+        }
+        if (!$experimentLink->experiment) {
             return response()->json(['message' => 'Experiment not found.'], 404);
         }
 
@@ -156,10 +166,15 @@ class ExperimentSessionApiController extends Controller
             'screen_height' => 'required|integer',
         ]);
 
+        // Jeton secret remis au participant : seul son navigateur pourra
+        // ensuite enregistrer ou supprimer cette session.
+        $token = Str::random(64);
+
         $session = ExperimentSession::create([
             'experiment_id' => $experiment->id,
             'experiment_link_id' => $experimentLink->id,
             'participant_number' => $request->participant_number,
+            'token_hash' => hash('sha256', $token),
             'status' => 'created',
             'started_at' => now(),
             'browser' => $request->browser,
@@ -171,7 +186,7 @@ class ExperimentSessionApiController extends Controller
 
         return response()->json([
             'message' => 'Participant registered successfully.',
-            'session' => $session,
+            'session' => array_merge($session->toArray(), ['token' => $token]),
         ]);
     }
 
@@ -181,12 +196,14 @@ class ExperimentSessionApiController extends Controller
             'group_data' => 'required|array',
             'duration' => 'required|integer',
             'feedback' => 'nullable|string',
+            'errors_log' => 'nullable|array',
+            'errors_log.*.type' => 'required|string|in:audio,visual',
+            'errors_log.*.time' => 'required|numeric',
         ]);
 
-        $session = ExperimentSession::find($sessionId);
-
-        if (!$session) {
-            return response()->json(['message' => 'Session not found.'], 404);
+        $session = $this->findOwnedSession($request, $sessionId);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         $session->update([
@@ -206,12 +223,11 @@ class ExperimentSessionApiController extends Controller
         ]);
     }
 
-    public function deleteSession($sessionId)
+    public function deleteSession(Request $request, $sessionId)
     {
-        $session = ExperimentSession::find($sessionId);
-
-        if (!$session) {
-            return response()->json(['message' => 'Session not found.'], 404);
+        $session = $this->findOwnedSession($request, $sessionId);
+        if ($session instanceof JsonResponse) {
+            return $session;
         }
 
         $session->delete();
@@ -219,5 +235,24 @@ class ExperimentSessionApiController extends Controller
         return response()->json([
             'message' => 'Session deleted successfully.',
         ]);
+    }
+
+    /**
+     * Retrouve une session encore modifiable, à condition que la requête
+     * présente le jeton remis au participant lors de son inscription.
+     */
+    protected function findOwnedSession(Request $request, $sessionId): ExperimentSession|JsonResponse
+    {
+        $session = ExperimentSession::find($sessionId);
+
+        if (!$session || !$session->hasValidToken($request->header('X-Session-Token'))) {
+            return response()->json(['message' => 'Session not found.'], 404);
+        }
+
+        if ($session->status === 'completed') {
+            return response()->json(['message' => 'Session already completed.'], 409);
+        }
+
+        return $session;
     }
 }

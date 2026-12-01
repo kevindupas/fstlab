@@ -39,7 +39,7 @@ class ListExperimentSessions extends ListRecords
             return;
         }
 
-        $experiment = Experiment::find($this->experimentId);
+        $experiment = Experiment::findOrFail($this->experimentId);
         $this->isCreator = $experiment?->created_by === Auth::id();
         $this->isSecondaryAccount = Auth::user()->created_by === $experiment?->created_by;
         $this->hasCollaboratorAccess = $experiment

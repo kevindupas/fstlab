@@ -32,6 +32,19 @@ class RedirectIfPendingApproval
                 ->with(['warning' => __('messages.account_pending_approval')]);
         }
 
+        // Comptes bannis ou rejetés : uniquement le dashboard (où BannedUserWidget
+        // explique la situation) et la déconnexion. Tout le reste est bloqué.
+        $user = Auth::user();
+        if (
+            $user
+            && in_array($user->status, ['banned', 'rejected'], true)
+            && !$user->hasRole('supervisor')
+            && $request->is('admin*')
+            && !$request->routeIs('filament.admin.pages.dashboard', 'filament.admin.auth.logout')
+        ) {
+            return redirect()->route('filament.admin.pages.dashboard');
+        }
+
         return $next($request);
     }
 }

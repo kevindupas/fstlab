@@ -185,7 +185,7 @@ class ExperimentSessionResource extends Resource
 
         return new HtmlString(
             __('filament.pages.experiments_sessions.title') .
-                ($experimentName ? " : {$experimentName}" : '')
+                ($experimentName ? ' : ' . e($experimentName) : '')
         );
     }
 
@@ -197,7 +197,7 @@ class ExperimentSessionResource extends Resource
 
         return new HtmlString(
             __('filament.pages.experiments_sessions.title') .
-                ($experimentName ? " : {$experimentName}" : '')
+                ($experimentName ? ' : ' . e($experimentName) : '')
         );
     }
 
@@ -209,7 +209,7 @@ class ExperimentSessionResource extends Resource
 
         return new HtmlString(
             __('filament.pages.experiments_sessions.title') .
-                ($experimentName ? " : {$experimentName}" : '')
+                ($experimentName ? ' : ' . e($experimentName) : '')
         );
     }
 
@@ -225,37 +225,10 @@ class ExperimentSessionResource extends Resource
             return false;
         }
 
-        $user = Auth::user();
-
-        // Vérifie si l'utilisateur est un compte secondaire du créateur
-        $isSecondaryAccount = $user->created_by === $experiment->created_by;
-
-        // Vérifie si l'utilisateur a une demande d'accès approuvée
-        $hasApprovedAccess = $experiment->accessRequests()
-            ->where('user_id', $user->id)
-            ->where('status', 'approved')
-            ->whereIn('type', ['results', 'access'])
-            ->exists();
-
-        // Vérifie si l'utilisateur a la permission can_pass
-        $hasPassPermission = $experiment->users()
-            ->where('users.id', $user->id)
-            ->wherePivot('can_pass', true)
-            ->exists();
-
-        // Utilisation du trait HasExperimentAccess
         $instance = new class {
             use HasExperimentAccess;
         };
 
-        // Retourne true si :
-        // - l'utilisateur a accès via HasExperimentAccess OU
-        // - c'est un compte secondaire OU
-        // - il a une demande d'accès approuvée OU
-        // - il a la permission can_pass
-        return $instance->canAccessExperiment($experiment)
-            || $isSecondaryAccount
-            || $hasApprovedAccess
-            || $hasPassPermission;
+        return $instance->canViewExperimentSessions($experiment);
     }
 }

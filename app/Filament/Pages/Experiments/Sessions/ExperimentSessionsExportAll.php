@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages\Experiments\Sessions;
 
+use App\Models\Experiment;
 use App\Models\ExperimentSession;
 use App\Traits\HasExperimentAccess;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Form;
 use Filament\Pages\Page;
 use League\Csv\Writer;
+use Livewire\Attributes\Locked;
 use ZipArchive;
 
 class ExperimentSessionsExportAll extends Page
@@ -17,6 +19,7 @@ class ExperimentSessionsExportAll extends Page
     protected static string $view = 'filament.pages.experiments.sessions.experiment-sessions-export-all';
 
 
+    #[Locked]
     public ?int $experiment_id = null;
     public string $export_format = 'matrix';
     public string $csv_delimiter = 'tab';
@@ -30,6 +33,9 @@ class ExperimentSessionsExportAll extends Page
                 ->with('error', 'Expérience non trouvée');
             return;
         }
+
+        $experiment = Experiment::findOrFail($this->experiment_id);
+        abort_unless($this->canViewExperimentSessions($experiment), 403);
     }
 
     public function form(Form $form): Form

@@ -143,7 +143,7 @@ class ContactPrincipal extends Page
         $baseTitle = __('pages.principal_contact.title_secondary_experimenter');
 
         if ($this->experiment) {
-            return new HtmlString($baseTitle . ' - ' . $this->experiment->name);
+            return new HtmlString(e($baseTitle) . ' - ' . e($this->experiment->name));
         }
 
         return new HtmlString($baseTitle);

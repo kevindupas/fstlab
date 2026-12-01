@@ -34,9 +34,15 @@ class UserResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        /** @var \App\Models\User */
+        return static::canAccess();
+    }
+
+    // Gestion des comptes (statuts, rôles, suppression) : réservé aux superviseurs.
+    public static function canAccess(): bool
+    {
+        /** @var \App\Models\User|null */
         $user = Auth::user();
-        return $user->hasRole('supervisor');
+        return $user?->hasRole('supervisor') ?? false;
     }
 
     public static function form(Form $form): Form

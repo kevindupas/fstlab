@@ -18,6 +18,7 @@ function Login() {
     const navigate = useNavigate();
     const [isInitialChecking, setIsInitialChecking] = useState(true);
 
+
     useEffect(() => {
         const verifyExperimentStatus = async () => {
             try {
@@ -139,7 +140,7 @@ function Login() {
         }
     };
 
-    if (isInitialChecking) {
+    if (isInitialChecking && t) {
         return (
             <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
                 <div className="p-8 bg-white rounded-lg shadow-lg flex flex-col items-center">

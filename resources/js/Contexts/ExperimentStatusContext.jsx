@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { clearStoredSession, sessionTokenHeader } from "../Utils/participantSession";
 
 const ExperimentStatusContext = createContext(null);
 
@@ -43,9 +44,10 @@ export function ExperimentStatusProvider({ children }) {
                                 `/api/experiment/session/${existingSession.id}`,
                                 {
                                     method: "DELETE",
+                                    headers: sessionTokenHeader(existingSession),
                                 }
                             );
-                            localStorage.clear();
+                            clearStoredSession();
                         }
                     } catch (error) {
                         console.error("Error cleaning up session:", error);
@@ -65,9 +67,10 @@ export function ExperimentStatusProvider({ children }) {
                                 `/api/experiment/session/${existingSession.id}`,
                                 {
                                     method: "DELETE",
+                                    headers: sessionTokenHeader(existingSession),
                                 }
                             );
-                            localStorage.clear();
+                            clearStoredSession();
                         }
                     } catch (error) {
                         console.error("Error cleaning up session:", error);

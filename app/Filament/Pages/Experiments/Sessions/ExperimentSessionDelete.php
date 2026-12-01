@@ -21,11 +21,19 @@ class ExperimentSessionDelete extends Page
     {
         $recordId = request()->route('record');
         $this->record = ExperimentSession::findOrFail($recordId);
+        $this->authorizeDelete();
         $this->experiment = request()->route('experiment');
+    }
+
+    // Seul le créateur de l'expérience peut supprimer une session.
+    protected function authorizeDelete(): void
+    {
+        abort_unless($this->record->experiment?->created_by === auth()->id(), 403);
     }
 
     public function delete()
     {
+        $this->authorizeDelete();
         $experimentId = $this->record->experiment_id;
         $this->record->delete();
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Filament\Pages\Experiments\Sessions\ExperimentSessionExport;
 use App\Models\Experiment;
 use App\Models\ExperimentSession;
+use App\Traits\HasExperimentAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -12,8 +13,12 @@ use League\Csv\Writer;
 
 class ExportSessionsController extends Controller
 {
+    use HasExperimentAccess;
+
     public function export(Request $request)
     {
+        $experiment = Experiment::findOrFail($request->query('record'));
+        abort_unless($this->canViewExperimentSessions($experiment), 403);
 
         $userId = Auth::id();
 
@@ -27,7 +32,6 @@ class ExportSessionsController extends Controller
 
             // Appliquer les filtres selon l'onglet actif
             if ($currentTab === 'creator') {
-                $experiment = Experiment::find($experimentId);
                 $query->whereHas('experimentLink', function ($q) use ($experiment) {
                     $q->whereHas('user', function ($userQ) use ($experiment) {
                         $userQ->where(function ($sq) use ($experiment) {
@@ -39,7 +43,6 @@ class ExportSessionsController extends Controller
             } elseif ($currentTab === 'mine') {
                 $query->whereHas('experimentLink', fn($q) => $q->where('user_id', $userId));
             } elseif ($currentTab === 'collaborators') {
-                $experiment = Experiment::find($experimentId);
                 $query->whereHas('experimentLink', function ($q) use ($experiment) {
                     $q->whereHas('user', function ($userQ) use ($experiment) {
                         $userQ->where(function ($sq) use ($experiment) {

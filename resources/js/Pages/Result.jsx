@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "../Contexts/LanguageContext";
+import { sessionTokenHeader } from "../Utils/participantSession";
 
 function Result() {
     const { t } = useTranslation();
@@ -76,6 +77,7 @@ function Result() {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
+                    ...sessionTokenHeader(sessionData),
                 },
                 body: JSON.stringify(dataToSend),
             });

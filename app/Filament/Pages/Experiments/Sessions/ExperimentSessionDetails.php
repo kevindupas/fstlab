@@ -38,7 +38,7 @@ class ExperimentSessionDetails extends Page
         $this->dispatch('search-updated');
     }
 
-    public function mount(ExperimentSession $record = null): void
+    public function mount(?ExperimentSession $record = null): void
     {
         if (!$record) {
             redirect()->route('filament.admin.resources.experiment-sessions.index')
@@ -47,25 +47,12 @@ class ExperimentSessionDetails extends Page
         }
 
         $this->record = $record;
-        $user = Auth::user();
+        $canView = $record->experiment
+            && (new class {
+                use HasExperimentAccess;
+            })->canViewExperimentSessions($record->experiment);
 
-        // Check if user is creator or secondary account
-        $isCreatorOrSecondary = $record->experiment->created_by === $user->id ||
-            $user->created_by === $record->experiment->created_by;
-
-        // Check if user has approved access to the experiment
-        $hasApprovedAccess = $record->experiment->accessRequests()
-            ->where('user_id', $user->id)
-            ->where('status', 'approved')
-            ->exists();
-
-        // Check if user has been given access with can_pass
-        $hasPassPermission = $record->experiment->users()
-            ->where('users.id', $user->id)
-            ->wherePivot('can_pass', true)
-            ->exists();
-
-        if (!$isCreatorOrSecondary && !$hasApprovedAccess && !$hasPassPermission) {
+        if (!$canView) {
             abort(403, 'You do not have permission to access these statistics.');
         }
 
@@ -166,10 +153,13 @@ class ExperimentSessionDetails extends Page
                                 if (!$state) return null;
                                 $errors = json_decode($state);
                                 if (empty($errors)) return null;
+                                // Données envoyées par le participant : on échappe tout avant ->html().
                                 return collect($errors)->map(function ($error) {
-                                    $time = \Carbon\Carbon::createFromTimestampMs($error->time)->format('H:i:s');
+                                    $time = isset($error->time) && is_numeric($error->time)
+                                        ? \Carbon\Carbon::createFromTimestampMs($error->time)->format('H:i:s')
+                                        : '?';
                                     return __('filament.pages.experiments_sessions_details.error_format', [
-                                        'type' => $error->type,
+                                        'type' => e((string) ($error->type ?? '')),
                                         'time' => $time
                                     ]);
                                 })->join('<br>');
