@@ -56,7 +56,10 @@ class ExperimentSessionDetails extends Page
             abort(403, 'You do not have permission to access these statistics.');
         }
 
-        $this->isCreator = $isCreatorOrSecondary;
+        // Créateur de l'expérience ou compte secondaire du créateur.
+        $user = Auth::user();
+        $this->isCreator = $record->experiment->created_by === $user->id
+            || ($user->created_by !== null && $user->created_by === $record->experiment->created_by);
     }
 
 
