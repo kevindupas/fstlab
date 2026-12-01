@@ -20,7 +20,7 @@ class GroupDistributionWidget extends ChartWidget
         $totalInteractions = [];
 
         foreach ($sessions as $session) {
-            $groups = json_decode($session->group_data, true);
+            $groups = ExperimentSession::decodeJson($session->group_data, true);
             foreach ($groups as $group) {
                 $name = $group['name'];
                 if (!isset($groupCounts[$name])) {

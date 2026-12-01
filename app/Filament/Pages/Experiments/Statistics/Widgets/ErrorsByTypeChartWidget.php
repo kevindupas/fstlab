@@ -21,7 +21,7 @@ class ErrorsByTypeChartWidget extends ApexChartWidget
 
         $errorTypes = collect();
         foreach ($sessions as $session) {
-            $errors = json_decode($session->errors_log, true) ?? [];
+            $errors = ExperimentSession::decodeJson($session->errors_log, true) ?? [];
             foreach ($errors as $error) {
                 $errorTypes->push($error['type']);
             }

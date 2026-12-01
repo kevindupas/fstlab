@@ -103,11 +103,11 @@ class ExperimentSessionDetails extends Page
                     ->schema([
                         Grid::make(3)
                             ->schema([
-                                TextEntry::make('canvas_size')
+                                TextEntry::make('canvas_dimensions')
                                     ->label(__('pages.experiments_sessions_details.fields.canvas_dimensions'))
-                                    ->formatStateUsing(function ($state) {
-                                        if (!$state) return null;
-                                        $data = json_decode($state, true);
+                                    ->getStateUsing(function ($record) {
+                                        $data = ExperimentSession::decodeJson($record->canvas_size, true);
+                                        if (!$data) return null;
                                         return sprintf(
                                             '%s cm × %s cm (%s px × %s px)',
                                             number_format($data['width_cm'], 2),
@@ -116,11 +116,11 @@ class ExperimentSessionDetails extends Page
                                             $data['height_px']
                                         );
                                     }),
-                                TextEntry::make('canvas_size')
+                                TextEntry::make('screen_dpi')
                                     ->label(__('pages.experiments_sessions_details.fields.screen_dpi'))
-                                    ->formatStateUsing(function ($state) {
-                                        if (!$state) return null;
-                                        $data = json_decode($state, true);
+                                    ->getStateUsing(function ($record) {
+                                        $data = ExperimentSession::decodeJson($record->canvas_size, true);
+                                        if (!$data) return null;
                                         return $data['dpi'] . ' DPI';
                                     }),
                             ]),
@@ -147,11 +147,10 @@ class ExperimentSessionDetails extends Page
                                 return $state;
                             })
                             ->html(),
-                        TextEntry::make('errors_log')
+                        TextEntry::make('errors_summary')
                             ->label(__('filament.pages.experiments_sessions_details.fields.errors'))
-                            ->formatStateUsing(function ($state) {
-                                if (!$state) return null;
-                                $errors = json_decode($state);
+                            ->getStateUsing(function ($record) {
+                                $errors = ExperimentSession::decodeJson($record->errors_log);
                                 if (empty($errors)) return null;
                                 // Données envoyées par le participant : on échappe tout avant ->html().
                                 return collect($errors)->map(function ($error) {
@@ -164,7 +163,7 @@ class ExperimentSessionDetails extends Page
                                     ]);
                                 })->join('<br>');
                             })
-                            ->hidden(fn($state) => !$state || empty(json_decode($state)))
+                            ->hidden(fn($record) => empty(ExperimentSession::decodeJson($record->errors_log)))
                             ->html()
                     ]),
             ]);
@@ -184,7 +183,7 @@ class ExperimentSessionDetails extends Page
         $locations = [];
 
         // Recherche dans les groupes
-        $groups = json_decode($this->record->group_data);
+        $groups = ExperimentSession::decodeJson($this->record->group_data);
         foreach ($groups as $group) {
             // Comptage dans les commentaires
             if ($group->comment && stripos($group->comment, $term) !== false) {
@@ -233,8 +232,8 @@ class ExperimentSessionDetails extends Page
 
     protected function getViewData(): array
     {
-        $groups = json_decode($this->record->group_data);
-        $actionsLog = collect(json_decode($this->record->actions_log));
+        $groups = ExperimentSession::decodeJson($this->record->group_data);
+        $actionsLog = collect(ExperimentSession::decodeJson($this->record->actions_log));
 
         $groups = collect($groups)->map(function ($group) {
             // S'assurer que comment existe, même si null

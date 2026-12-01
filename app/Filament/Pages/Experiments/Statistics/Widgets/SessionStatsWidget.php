@@ -37,7 +37,7 @@ class SessionStatsWidget extends BaseWidget
         $totalGroupChanges = 0;
 
         foreach ($sessionsLog as $session) {
-            $actions = collect(json_decode($session->actions_log, true));
+            $actions = collect(ExperimentSession::decodeJson($session->actions_log, true));
 
             $totalMoves += $actions->where('type', 'move')->count();
             $totalPlays += $actions->whereIn('type', ['sound', 'image'])->count();

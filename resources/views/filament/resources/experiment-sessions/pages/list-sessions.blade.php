@@ -67,7 +67,7 @@
                     $locations['feedback'] = ($locations['feedback'] ?? 0) + 1;
                 }
 
-                $groupData = json_decode($session->group_data, true);
+                $groupData = \App\Models\ExperimentSession::decodeJson($session->group_data, true);
                 foreach ($groupData as $group) {
                     if (
                         isset($group['comment']) &&

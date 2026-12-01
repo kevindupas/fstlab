@@ -56,6 +56,26 @@ class ExperimentSession extends Model
             && hash_equals($this->token_hash, hash('sha256', $token));
     }
 
+    /**
+     * Lit une colonne JSON (group_data, actions_log, errors_log, canvas_size).
+     *
+     * Les anciennes sessions étaient encodées deux fois (une chaîne JSON dans
+     * du JSON) : on accepte les deux formats et on rend toujours la même forme,
+     * des tableaux associatifs ($assoc) ou des objets stdClass.
+     */
+    public static function decodeJson(mixed $value, bool $assoc = false): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_string($value)) {
+            return json_decode($value, $assoc);
+        }
+
+        return $assoc ? $value : json_decode(json_encode($value));
+    }
+
     public function experiment()
     {
         return $this->belongsTo(Experiment::class);

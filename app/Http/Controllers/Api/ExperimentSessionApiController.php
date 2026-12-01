@@ -207,13 +207,14 @@ class ExperimentSessionApiController extends Controller
         }
 
         $session->update([
-            'group_data' => json_encode($request->group_data),
-            'actions_log' => json_encode($request->actions_log),
-            'canvas_size' => json_encode($request->canvas_size),
+            // Les casts 'array' du modèle encodent déjà en JSON.
+            'group_data' => $request->group_data,
+            'actions_log' => $request->actions_log,
+            'canvas_size' => $request->canvas_size,
             'duration' => $request->duration,
             'completed_at' => now(),
             'feedback' => $request->feedback,
-            'errors_log' => json_encode($request->errors_log),
+            'errors_log' => $request->errors_log,
             'status' => 'completed',
 
         ]);

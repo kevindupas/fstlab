@@ -27,7 +27,7 @@ class ActionsTimelineChartWidget extends ApexChartWidget
 
         $actionsData = collect();
         foreach ($sessions as $session) {
-            $actions = json_decode($session->actions_log, true) ?? [];
+            $actions = ExperimentSession::decodeJson($session->actions_log, true) ?? [];
             foreach ($actions as $action) {
                 $actionsData->push([
                     'time' => Carbon::createFromTimestamp($action['time'] / 1000),

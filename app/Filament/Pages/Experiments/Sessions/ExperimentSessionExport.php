@@ -115,7 +115,7 @@ class ExperimentSessionExport extends Page
         $mediaGroups = [];
         $allMediaNames = [];
 
-        $groupData = json_decode($this->record->group_data, true) ?? [];
+        $groupData = ExperimentSession::decodeJson($this->record->group_data, true) ?? [];
         foreach ($groupData as $groupIndex => $group) {
             foreach ($group['elements'] ?? [] as $element) {
                 $mediaName = $this->cleanMediaName($element['url']);
@@ -152,7 +152,7 @@ class ExperimentSessionExport extends Page
         }
 
         $participantId = $this->record->participant_number;
-        $groupData = json_decode($this->record->group_data, true) ?? [];
+        $groupData = ExperimentSession::decodeJson($this->record->group_data, true) ?? [];
 
         // Fichier principal
         $mainContent = $this->generateParticipantContent($participantId, $groupData, false);
@@ -196,7 +196,7 @@ class ExperimentSessionExport extends Page
 
         // Ajoute les fichiers individuels
         $participantId = $this->record->participant_number;
-        $groupData = json_decode($this->record->group_data, true) ?? [];
+        $groupData = ExperimentSession::decodeJson($this->record->group_data, true) ?? [];
 
         // Fichier principal
         $mainContent = $this->generateParticipantContent($participantId, $groupData, false);

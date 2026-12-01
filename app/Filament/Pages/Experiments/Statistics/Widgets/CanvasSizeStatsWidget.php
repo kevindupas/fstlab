@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Experiments\Statistics\Widgets;
 
+use App\Models\ExperimentSession;
 use App\Models\Experiment;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
@@ -19,7 +20,7 @@ class CanvasSizeStatsWidget extends Widget
             ->whereNotNull('canvas_size')
             ->get()
             ->map(function ($session) {
-                $canvasData = json_decode($session->canvas_size, true);
+                $canvasData = ExperimentSession::decodeJson($session->canvas_size, true);
                 if (!$canvasData) return null;
 
                 return [

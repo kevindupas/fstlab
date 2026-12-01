@@ -78,8 +78,8 @@ class MediaStatsWidget extends BaseWidget
         $mediaStats = collect();
 
         foreach ($sessions as $session) {
-            $actions = collect(json_decode($session->actions_log, true));
-            $groupData = collect(json_decode($session->group_data, true));
+            $actions = collect(ExperimentSession::decodeJson($session->actions_log, true));
+            $groupData = collect(ExperimentSession::decodeJson($session->group_data, true));
 
             // Process each media
             foreach ($groupData->pluck('elements')->flatten(1) as $element) {

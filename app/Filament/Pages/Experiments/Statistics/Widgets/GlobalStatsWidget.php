@@ -20,7 +20,7 @@ class GlobalStatsWidget extends BaseWidget
 
         $canvasSizes = $sessions->map(function ($session) {
             if ($session->canvas_size) {
-                $size = json_decode($session->canvas_size, true);
+                $size = ExperimentSession::decodeJson($session->canvas_size, true);
                 return [
                     'width_cm' => $size['width_cm'],
                     'height_cm' => $size['height_cm'],
@@ -43,7 +43,7 @@ class GlobalStatsWidget extends BaseWidget
         $totalGroupChanges = 0;
 
         foreach ($sessions as $session) {
-            $actions = collect(json_decode($session->actions_log, true));
+            $actions = collect(ExperimentSession::decodeJson($session->actions_log, true));
 
             $totalMoves += $actions->where('type', 'move')->count();
             $totalPlays += $actions->whereIn('type', ['sound', 'image'])->count();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages\Experiments\Statistics\Widgets;
 
+use App\Models\ExperimentSession;
 use App\Models\Experiment;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
@@ -24,8 +25,8 @@ class MediaInteractionsWidget extends Widget
         $groupCreations = collect();
 
         foreach ($sessions as $session) {
-            $actions = json_decode($session->actions_log, true);
-            $groups = json_decode($session->group_data, true);
+            $actions = ExperimentSession::decodeJson($session->actions_log, true);
+            $groups = ExperimentSession::decodeJson($session->group_data, true);
 
             // On collecte d'abord les créations de groupes
             foreach ($actions as $action) {

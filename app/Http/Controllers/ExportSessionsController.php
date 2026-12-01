@@ -112,7 +112,7 @@ class ExportSessionsController extends Controller
                     ];
 
                     // Traitement des groupes
-                    $groupData = json_decode($session->group_data, true) ?? [];
+                    $groupData = ExperimentSession::decodeJson($session->group_data, true) ?? [];
                     for ($i = 0; $i < 3; $i++) {
                         $group = $groupData[$i] ?? null;
                         if ($group) {

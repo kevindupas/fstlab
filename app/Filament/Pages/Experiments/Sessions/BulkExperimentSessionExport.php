@@ -118,7 +118,7 @@ class BulkExperimentSessionExport extends Page
         $allMediaNames = [];
 
         foreach ($sessions as $session) {
-            $groupData = json_decode($session->group_data, true) ?? [];
+            $groupData = ExperimentSession::decodeJson($session->group_data, true) ?? [];
             foreach ($groupData as $groupIndex => $group) {
                 foreach ($group['elements'] ?? [] as $element) {
                     $mediaName = $this->cleanMediaName($element['url']);
@@ -161,7 +161,7 @@ class BulkExperimentSessionExport extends Page
 
         foreach ($sessions as $session) {
             $participantId = $session->participant_number;
-            $groupData = json_decode($session->group_data, true) ?? [];
+            $groupData = ExperimentSession::decodeJson($session->group_data, true) ?? [];
 
             // Fichier principal
             $mainContent = $this->generateParticipantContent($participantId, $groupData, false);
@@ -207,7 +207,7 @@ class BulkExperimentSessionExport extends Page
         // Ajoute les fichiers individuels dans un sous-dossier
         foreach ($sessions as $session) {
             $participantId = $session->participant_number;
-            $groupData = json_decode($session->group_data, true) ?? [];
+            $groupData = ExperimentSession::decodeJson($session->group_data, true) ?? [];
 
             // Fichier principal
             $mainContent = $this->generateParticipantContent($participantId, $groupData, false);
