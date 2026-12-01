@@ -59,7 +59,7 @@ class ExportSessionsController extends Controller
             return response()->streamDownload(function () use ($sessions) {
                 echo "\xEF\xBB\xBF"; // BOM UTF-8
 
-                $csv = Writer::createFromString('');
+                $csv = Writer::fromString('');
                 $csv->setDelimiter(',');
                 $csv->setEnclosure('"');
 
