@@ -1,4 +1,5 @@
 {
+    "name": "fstlab",
     "private": true,
     "type": "module",
     "scripts": {
